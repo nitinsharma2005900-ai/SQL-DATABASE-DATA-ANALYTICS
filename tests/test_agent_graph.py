@@ -2,6 +2,21 @@
 
 import pytest
 from src.agent.graph import agent_workflow, run_agent_workflow
+from src.agent import nodes
+from src.db.connection import DatabaseManager
+from src.db.schema import DatabaseInspector
+
+
+@pytest.fixture(autouse=True)
+def graph_test_database(test_db_path, monkeypatch):
+    """Use the seeded, isolated SQLite fixture for both schema and execution."""
+    manager = DatabaseManager(database_url=test_db_path)
+    monkeypatch.setattr(nodes, "db_manager", manager)
+    monkeypatch.setattr(nodes, "db_inspector", DatabaseInspector(manager))
+    try:
+        yield
+    finally:
+        manager.close()
 
 
 def test_14_langgraph_state_transitions_safe_query():
